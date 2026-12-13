@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SplitTab — split the tavern bill, escrow on Gno.land</title>
+<meta name="description" content="SplitTab: group bill-splitting escrow. Open a split, friends pay one share each, organizer withdraws when full — or everyone refunds. Gno realm on Onyx testnet.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:#17100a;color:#f3e5cf}
+a{color:#ffd27d}code{color:#ffe9bd;font-size:.92em}
+header{border-bottom:1px solid #6b4a26;background:#1f150d}
+.nav{max-width:1180px;margin:auto;padding:16px 20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.logo{font-size:32px;color:#ffcf7d;font-weight:700}.logo span{color:#fff}
+.nav nav{margin-left:auto;font-family:system-ui,sans-serif;font-size:14px;display:flex;gap:16px;flex-wrap:wrap}
+.hero{max-width:1180px;margin:auto;padding:26px 20px 6px}
+.hero h1{font-size:38px;margin:0 0 8px;color:#fff;line-height:1.15}
+.hero p{color:#d8b98a;font-family:system-ui,sans-serif;line-height:1.6;max-width:820px;margin:0}
+.mode{max-width:1180px;margin:16px auto 0;padding:0 20px}
+.modebox{border:1px solid #a33;background:#331313;border-radius:12px;padding:14px 16px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.6}
+.modebox b{color:#ffb3b3}.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;vertical-align:middle}
+.pill.sim{background:#e8a33d;color:#241503}.pill.chain{background:#4a3220;color:#c9a877;border:1px solid #6b4a26}
+.stats{max-width:1180px;margin:16px auto 0;padding:0 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:820px){.stats{grid-template-columns:1fr 1fr}}
+.stat{background:#241810;border:1px solid #6b4a26;border-radius:12px;padding:14px}
+.stat .n{font-size:26px;color:#fff}.stat .l{font-family:system-ui,sans-serif;font-size:12.5px;color:#c9a877;margin-top:2px}
+main{max-width:1180px;margin:auto;padding:18px 20px 44px;display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start}
+@media(max-width:920px){main{grid-template-columns:1fr}}
+.card{background:#241810;border:1px solid #6b4a26;border-radius:14px;padding:18px;margin-bottom:18px}
+.card h2{margin:0 0 6px;color:#ffcf7d;font-size:21px}.card h3{color:#ffcf7d;margin:16px 0 8px}
+.muted{color:#c9a877;font-family:system-ui,sans-serif;font-size:13px;line-height:1.55}
+label{display:block;font-family:system-ui,sans-serif;font-size:13px;color:#d8b98a;margin:10px 0 4px}
+input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #6b4a26;background:#17100a;color:#fff;font-size:15px;font-family:system-ui,sans-serif}
+.row{display:flex;gap:10px}.row>*{flex:1}
+button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;font-weight:700;font-size:14px;background:#e8a33d;color:#241503;margin:8px 6px 0 0;font-family:system-ui,sans-serif}
+button:hover{background:#ffc266}button.ghost{background:#4a3220;color:#f3e5cf}button.danger{background:#7a2b2b;color:#ffd9d9}
+button.small{padding:6px 10px;font-size:13px;margin:0}button:disabled{opacity:.35;cursor:not-allowed}
+.prow{display:flex;gap:8px;margin-top:6px}.prow input{flex:1}
+.splititem{border:1px solid #6b4a26;border-radius:11px;padding:12px 14px;margin-top:10px;cursor:pointer;background:#1d130b}
+.splititem:hover{border-color:#e8a33d}.splititem.sel{border-color:#ffcf7d;background:#2a1c10}
+.splititem .t{font-size:17px;color:#fff}.badge{float:right;font-family:system-ui,sans-serif;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px}
+.b-open{background:#2e4a1e;color:#b7f28a}.b-full{background:#e8a33d;color:#241503}.b-paid{background:#1e3a4a;color:#9fd8f2}
+.b-cancelled,.b-expired{background:#4a1e1e;color:#ffb3b3}
+.bar{height:18px;background:#17100a;border:1px solid #6b4a26;border-radius:99px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8a33d,#ffd27d);transition:width .4s}
+.big{font-size:28px;color:#fff}
+.person{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed #6b4a26;font-family:system-ui,sans-serif;font-size:14.5px}
+.paid{color:#9fe870;font-weight:700}.wait{color:#c9a877}.ref{color:#9fd8f2;font-weight:700}
+#history{max-height:300px;overflow:auto;font-family:system-ui,sans-serif;font-size:13px;line-height:1.5}
+#history div{padding:7px 0;border-bottom:1px solid #3a2817}
+#history time{color:#a8835c;font-size:12px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2e4a1e;color:#eaffdd;border:1px solid #9fe870;
+ padding:12px 18px;border-radius:11px;font-family:system-ui,sans-serif;font-size:14px;display:none;max-width:92vw;z-index:9}
+.toast.err{background:#4a1e1e;border-color:#ff9c9c;color:#ffe1e1}
+table{width:100%;border-collapse:collapse;font-family:system-ui,sans-serif;font-size:13.5px}
+td{padding:7px 4px;border-bottom:1px solid #4a3220}td:first-child{color:#ffcf7d;font-weight:700;white-space:nowrap}
+footer{border-top:1px solid #6b4a26}.foot{max-width:1180px;margin:auto;padding:22px 20px 36px;font-family:system-ui,sans-serif;font-size:13px;color:#c9a877;line-height:1.65}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-family:system-ui,sans-serif;font-size:13px;margin:10px 0}
+.kv div{background:#1d130b;border:1px solid #4a3220;border-radius:9px;padding:9px}.kv b{display:block;color:#fff;font-size:16px;margin-top:2px}
+</style></head><body>
+<header><div class="nav"><div class="logo">🍺 Split<span>Tab</span></div>
+<nav><a href="#create">Open a split</a><a href="#board">Split board</a><a href="#how">How it works</a>
+<a href="https://onyx.testnets.gno.land/r/g1et3v3nfhxuac9pwa4tt3zl474ax9qepp4d4vmh/splittab">Realm on Onyx ↗</a>
+<a href="https://github.com/dululac-pixel/splittab-gnome-tavern">GitHub ↗</a></nav></div></header>
+
+<section class="hero"><h1>Split the tavern bill. Escrow holds the coins until everyone has paid.</h1>
+<p>An organizer opens a split for a fixed total. Each participant pays exactly one equal share into escrow.
+When every share is in, the organizer withdraws the full total in one transaction. If the deadline passes
+incomplete — or the organizer cancels — every payer refunds their own share in full. No trust in the organizer's pocket.</p></section>
+
+<div class="mode"><div class="modebox">
+<span class="pill sim">THIS PAGE · LOCAL SIMULATION</span>
+<span class="pill chain">ON-CHAIN REALM · DEPLOYED, ACTIVATION PENDING</span><br>
+Honest status, checked 13 Dec 2026: the SplitTab realm is deployed on the Onyx testnet
+(addpkg height 1816947, tx <code>C+lBjXiC5m4NVFCPr5+0f1t7Ay5Ef+TbOVp1+NAqYHE=</code>), but Gno.land's
+GPAS package-activation service is <b>degraded</b> (last pass 2026-12-12 05:11 UTC), so the realm page
+still returns 404 and cannot be called yet — <b>this page is not live on-chain</b>.
+Everything below runs in your browser (saved on this device) and mirrors the exact realm rules,
+so you can use the full product flow now. Realm:
+<a href="https://onyx.testnets.gno.land/r/g1et3v3nfhxuac9pwa4tt3zl474ax9qepp4d4vmh/splittab">onyx.testnets.gno.land/r/g1et3…4vmh/splittab</a>
+· GPAS: <a href="https://gpas.onyx.testnets.gno.land/">gpas.onyx.testnets.gno.land</a>
+· package <code>gno.land/r/g1et3v3nfhxuac9pwa4tt3zl474ax9qepp4d4vmh/splittab</code></div></div>
+
+<section class="stats">
+<div class="stat"><div class="n" id="stHeld">0 GNOT</div><div class="l">Held in escrow now</div></div>
+<div class="stat"><div class="n" id="stOpen">0</div><div class="l">Open splits</div></div>
+<div class="stat"><div class="n" id="stOut">0 GNOT</div><div class="l">Paid out to organizers</div></div>
+<div class="stat"><div class="n" id="stRef">0 GNOT</div><div class="l">Refunded to payers</div></div>
+</section>
+
+<main>
+<div>
+<section class="card" id="create"><h2>Open a split</h2>
+<p class="muted">Realm call <code>CreateSplit(title, totalUgnot, shares, hours)</code>. Equal shares, 2–50 people,
+total must divide evenly, minimum share 1,000 ugnot.</p>
+<label>What is it for?</label><input id="fTitle" value="Dinner at the tavern" maxlength="80">
+<label>Organizer (receives the payout)</label><input id="fOrg" value="You (organizer)" maxlength="40">
+<div class="row"><div><label>Total (GNOT)</label><input id="fTotal" type="number" value="3" min="0.002" step="0.5"></div>
+<div><label>Deadline (hours, 1–720)</label><input id="fHours" type="number" value="24" min="1" max="720"></div></div>
+<label>Participants — one share each</label><div id="fPeople"></div>
+<button class="ghost small" id="addPerson" style="margin-top:8px">+ Add participant</button>
+<p class="muted" id="sharePreview"></p>
+<button id="createBtn">Create split →</button>
+<button class="ghost" id="seedBtn">Load demo data</button>
+<button class="ghost" id="resetBtn">Reset everything</button>
+</section>
+
+<section class="card" id="board"><h2>Split board</h2>
+<div class="row"><input id="q" placeholder="Search title or organizer…">
+<select id="filter"><option value="">All statuses</option><option>open</option><option>full</option>
+<option>paid</option><option>cancelled</option><option>expired</option></select></div>
+<div id="list"></div>
+<p class="muted" id="listEmpty" style="display:none">No splits match. Open one above, or load the demo data.</p>
+</section>
+</div>
+
+<div>
+<section class="card" id="detail"><h2 id="dTitle">Select a split</h2>
+<div id="dBody"><p class="muted">Pick a split from the board to see its escrow, participants and actions.</p></div>
+</section>
+
+<section class="card"><h2>Activity history</h2>
+<p class="muted">Every create, payment, withdraw, cancel and refund on this device, newest first.</p>
+<div id="history"></div></section>
+
+<section class="card" id="how"><h2>How it works — the realm API</h2>
+<table>
+<tr><td>CreateSplit</td><td>title, totalUgnot, shares, hours → split id. Organizer is the caller.</td></tr>
+<tr><td>PayShare</td><td>split id + exactly one share in ugnot attached, direct user call, one share per address, before the deadline.</td></tr>
+<tr><td>Withdraw</td><td>Organizer only, only when every share is in, exactly once — receives the full total.</td></tr>
+<tr><td>CancelSplit</td><td>Organizer only, only while incomplete. Payers can then refund in full.</td></tr>
+<tr><td>Refund</td><td>Each payer reclaims their own share after a cancel or an incomplete deadline, exactly once.</td></tr>
+<tr><td>Render</td><td>Public board (latest 20 splits) + per-split page, readable with no wallet.</td></tr>
+</table>
+<p class="muted">Security: payouts only ever go to the organizer (full total, only when complete) or back to each payer;
+state updates before sending, so double withdraw/refund reverts; non-payable functions reject attached coins so
+nothing strands. Known limits: equal shares only, no allowlist (one share per <i>address</i> is the sybil bound),
+the organizer can cancel an incomplete split (payers refund in full). 24/24 Gno tests pass
+(<code>gno test -v .</code>): full cycle, validation, pay guards, cancel+refund, expiry-refund, markdown escape,
+board cap, one-share-per-address, escrow invariant across concurrent splits. MIT license.</p></section>
+</div>
+</main>
+
+<footer><div class="foot">SplitTab — Gnome Tavern Hackathon (DoraHacks / Gno.land), Onyx testnet.
+This hosted page is the playable product simulation; the escrow rules it enforces are the realm's rules, verified by the test suite in the
+<a href="https://github.com/dululac-pixel/splittab-gnome-tavern">public repo</a>.
+On-chain demo (CreateSplit → PayShare ×2 → Withdraw) runs automatically once GPAS activation recovers; until then no live on-chain claim is made.</div></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const KEY="splittab-v2";
+let DB=load(), sel=null;
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.splits)return d}catch(e){}return{splits:[],history:[],nextId:1}}
+function save(){localStorage.setItem(KEY,JSON.stringify(DB))}
+function fmt(u){if(!u)return"0 GNOT";return(u/1e6).toFixed(6).replace(/\.?0+$/,"")+" GNOT"}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function toast(m,err){const t=$("toast");t.textContent=m;t.className="toast"+(err?" err":"");t.style.display="block";
+  clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3600)}
+function log(msg){DB.history.unshift({t:Date.now(),msg});DB.history=DB.history.slice(0,200)}
+function statusOf(s){if(s.status==="open"&&Date.now()>s.deadline)return"expired";return s.status}
+function collected(s){return s.people.filter(p=>p.paid&&!p.refunded).length*s.share}
+function paidCount(s){return s.people.filter(p=>p.paid).length}
+
+/* ---------- create form ---------- */
+function personRow(name){const d=document.createElement("div");d.className="prow";
+  d.innerHTML=`<input maxlength="40" placeholder="Participant name" value="${esc(name||"")}">
+  <button class="ghost small" title="Remove participant">✕</button>`;
+  d.querySelector("button").onclick=()=>{if($("fPeople").children.length<=2)return toast("A split needs at least 2 participants",1);
+    d.remove();preview()};
+  d.querySelector("input").oninput=preview;$("fPeople").appendChild(d);preview()}
+function formPeople(){return[...$("fPeople").querySelectorAll("input")].map(i=>i.value.trim())}
+function preview(){const n=formPeople().length,total=Math.round(parseFloat($("fTotal").value||0)*1e6);
+  $("sharePreview").textContent=n&&total>0?(total%n?`⚠ ${fmt(total)} does not divide evenly into ${n} shares — adjust the total or the participant count.`
+    :`Each of the ${n} participants pays ${fmt(total/n)}.`):""}
+$("addPerson").onclick=()=>{if(formPeople().length>=50)return toast("Maximum 50 participants",1);personRow("")};
+$("fTotal").oninput=preview;
+["Alice","Bob","Carol"].forEach(personRow);
+
+$("createBtn").onclick=()=>{
+  const title=$("fTitle").value.trim(),org=$("fOrg").value.trim()||"Organizer",
+    total=Math.round(parseFloat($("fTotal").value)*1e6),hours=parseInt($("fHours").value),
+    names=formPeople();
+  if(!title||title.length>80)return toast("Title must be 1–80 characters",1);
+  if(names.length<2||names.length>50)return toast("Participants must be 2–50",1);
+  if(names.some(n=>!n))return toast("Every participant needs a name",1);
+  if(new Set(names.map(n=>n.toLowerCase())).size!==names.length)
+    return toast("Duplicate participant — on-chain, one share per address",1);
+  if(!(hours>=1&&hours<=720))return toast("Deadline must be 1–720 hours",1);
+  if(!(total>0)||total%names.length)return toast("Total must divide evenly into shares",1);
+  if(total/names.length<1000)return toast("Share below minimum 1,000 ugnot",1);
+  const s={id:DB.nextId++,title,org,total,share:total/names.length,hours,
+    created:Date.now(),deadline:Date.now()+hours*36e5,status:"open",
+    people:names.map(n=>({name:n,paid:false,refunded:false}))};
+  DB.splits.unshift(s);log(`CreateSplit #${s.id} “${title}” — ${fmt(total)}, ${names.length} shares of ${fmt(s.share)}, organizer ${org}`);
+  sel=s.id;save();render();toast(`Split #${s.id} created — share ${fmt(s.share)} per person`)};
+
+/* ---------- actions (mirror realm rules) ---------- */
+function act(id,fn){const s=DB.splits.find(x=>x.id===id);if(!s)return;fn(s,statusOf(s));save();render()}
+window.pay=(id,i)=>act(id,(s,st)=>{const p=s.people[i];
+  if(st!=="open")return toast(`PayShare rejected: split is ${st}`,1);
+  if(p.paid)return toast(`PayShare rejected: ${p.name} already paid a share (one per address)`,1);
+  p.paid=true;log(`PayShare #${s.id} by ${p.name} — ${fmt(s.share)} into escrow (${paidCount(s)}/${s.people.length})`);
+  if(paidCount(s)===s.people.length){s.status="full";log(`Split #${s.id} is FULL — organizer may Withdraw ${fmt(s.total)}`)}
+  toast(`${p.name} paid ${fmt(s.share)} into escrow`)});
+window.refund=(id,i)=>act(id,(s,st)=>{const p=s.people[i];
+  if(st!=="cancelled"&&st!=="expired")return toast("Refund rejected: split is not cancelled/expired",1);
+  if(!p.paid)return toast(`Refund rejected: ${p.name} never paid a share`,1);
+  if(p.refunded)return toast(`Refund rejected: ${p.name} already refunded`,1);
+  p.refunded=true;log(`Refund #${s.id} to ${p.name} — ${fmt(s.share)} back to payer`);toast(`${p.name} refunded ${fmt(s.share)}`)});
+window.withdraw=id=>act(id,(s,st)=>{
+  if(st!=="full")return toast("Withdraw rejected: organizer can withdraw only when every share is in",1);
+  s.status="paid";log(`Withdraw #${s.id} — organizer ${s.org} received ${fmt(s.total)}, escrow empty`);
+  toast(`Organizer received ${fmt(s.total)}`)});
+window.cancelSplit=id=>act(id,(s,st)=>{
+  if(st!=="open")return toast("CancelSplit rejected: only an incomplete open split can be cancelled",1);
+  s.status="cancelled";log(`CancelSplit #${s.id} by organizer — payers may now Refund in full`);
+  toast("Split cancelled — payers can refund")});
+window.expire=id=>act(id,(s,st)=>{
+  if(st!=="open")return toast("Only an open split can pass its deadline",1);
+  s.deadline=Date.now()-1;log(`Deadline passed on split #${s.id} incomplete — PayShare blocked, Refund open`);
+  toast("Deadline simulated: refunds are open",1)});
+window.addToSplit=id=>{const inp=$("newPerson");const name=(inp.value||"").trim();
+  act(id,(s,st)=>{if(st!=="open")return toast("Participants can only change while the split is open",1);
+    if(paidCount(s)>0)return toast("Locked: shares are fixed once the first payment lands (realm rule)",1);
+    if(!name)return toast("Type the new participant's name first",1);
+    if(s.people.some(p=>p.name.toLowerCase()===name.toLowerCase()))return toast("That participant is already in",1);
+    const n=s.people.length+1;
+    if(n>50)return toast("Maximum 50 participants",1);
+    if(s.total%n)return toast(`${fmt(s.total)} does not divide evenly into ${n} shares`,1);
+    if(s.total/n<1000)return toast("Share would fall below minimum 1,000 ugnot",1);
+    s.people.push({name,paid:false,refunded:false});s.share=s.total/n;
+    log(`Participant ${name} added to split #${s.id} before first payment — now ${n} shares of ${fmt(s.share)}`);
+    toast(`${name} added — share is now ${fmt(s.share)}`)})};
+window.removeFromSplit=(id,i)=>act(id,(s,st)=>{
+  if(st!=="open"||paidCount(s)>0)return toast("Locked: participants are fixed once the first payment lands",1);
+  if(s.people.length<=2)return toast("A split needs at least 2 participants",1);
+  const n=s.people.length-1;
+  if(s.total%n)return toast(`${fmt(s.total)} does not divide evenly into ${n} shares`,1);
+  const gone=s.people.splice(i,1)[0];s.share=s.total/n;
+  log(`Participant ${gone.name} removed from split #${s.id} before first payment — now ${n} shares of ${fmt(s.share)}`);
+  toast(`${gone.name} removed — share is now ${fmt(s.share)}`)});
+window.pick=id=>{sel=id;render()};
+window.copyLink=id=>{const url=location.origin+location.pathname+"#split-"+id;
+  (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject())
+  .then(()=>toast("Split link copied: "+url)).catch(()=>toast(url))};
+
+/* ---------- render ---------- */
+function render(){
+  let held=0,out=0,ref=0,open=0;
+  for(const s of DB.splits){const st=statusOf(s);
+    if(st==="open"||st==="full")open+=st==="open"?1:0;
+    if(st!=="paid")held+=collected(s);
+    if(st==="paid")out+=s.total;
+    ref+=s.people.filter(p=>p.refunded).length*s.share}
+  $("stHeld").textContent=fmt(held);$("stOpen").textContent=open;
+  $("stOut").textContent=fmt(out);$("stRef").textContent=fmt(ref);
+
+  const q=($("q").value||"").toLowerCase(),f=$("filter").value;
+  const rows=DB.splits.filter(s=>(!f||statusOf(s)===f)&&
+    (!q||(s.title+" "+s.org).toLowerCase().includes(q)));
+  $("list").innerHTML=rows.map(s=>{const st=statusOf(s),pc=paidCount(s);
+    return`<div class="splititem${s.id===sel?" sel":""}" onclick="pick(${s.id})">
+    <span class="badge b-${st}">${st.toUpperCase()}</span>
+    <div class="t">#${s.id} ${esc(s.title)}</div>
+    <div class="muted">${fmt(s.total)} total · ${pc}/${s.people.length} shares in · escrow ${fmt(st==="paid"?0:collected(s))} · organizer ${esc(s.org)}</div>
+    <div class="bar" style="height:10px;margin:8px 0 2px"><i style="width:${100*pc/s.people.length}%"></i></div></div>`}).join("");
+  $("listEmpty").style.display=rows.length?"none":"block";
+
+  const s=DB.splits.find(x=>x.id===sel)||DB.splits[0];
+  if(!s){$("dTitle").textContent="Select a split";
+    $("dBody").innerHTML='<p class="muted">No splits yet — open one, or load the demo data.</p>'}
+  else{sel=s.id;const st=statusOf(s),pc=paidCount(s),heldNow=st==="paid"?0:collected(s);
+    const left=Math.max(0,s.deadline-Date.now()),lh=Math.floor(left/36e5),lm=Math.floor(left%36e5/6e4);
+    $("dTitle").innerHTML=`#${s.id} ${esc(s.title)} <span class="badge b-${st}" style="float:none">${st.toUpperCase()}</span>`;
+    $("dBody").innerHTML=`
+    <div class="big">${fmt(heldNow)} held in escrow</div>
+    <div class="bar"><i style="width:${100*pc/s.people.length}%"></i></div>
+    <div class="kv"><div>Total<b>${fmt(s.total)}</b></div><div>Share each<b>${fmt(s.share)}</b></div>
+    <div>Shares in<b>${pc} / ${s.people.length}</b></div>
+    <div>Organizer<b>${esc(s.org)}</b></div>
+    <div>Deadline<b>${st==="open"||st==="full"?(lh+"h "+lm+"m left"):"passed / closed"}</b></div>
+    <div>Status<b>${st}</b></div></div>
+    <h3>Participants</h3>
+    ${s.people.map((p,i)=>`<div class="person"><span>🧙 ${esc(p.name)}</span>
+      <span class="${p.refunded?"ref":p.paid?"paid":"wait"}">${p.refunded?"refunded ✓":p.paid?"paid ✓ "+fmt(s.share):"owes "+fmt(s.share)}</span>
+      <span>${(st==="cancelled"||st==="expired")&&p.paid&&!p.refunded
+        ?`<button class="small" onclick="refund(${s.id},${i})">Refund</button>`
+        :st==="open"&&!p.paid?`<button class="small" onclick="pay(${s.id},${i})">PayShare</button>`:""}
+      ${st==="open"&&pc===0?`<button class="ghost small" title="Remove before first payment" onclick="removeFromSplit(${s.id},${i})">✕</button>`:""}</span></div>`).join("")}
+    ${st==="open"&&pc===0?`<div class="prow"><input id="newPerson" placeholder="Add participant (before first payment)">
+      <button class="ghost small" onclick="addToSplit(${s.id})">+ Add</button></div>
+      <p class="muted">Participants can change only before the first payment — on-chain the share count is fixed at CreateSplit.</p>`:""}
+    <div style="margin-top:14px">
+      <button onclick="withdraw(${s.id})" ${st==="full"?"":"disabled"}>Withdraw ${fmt(s.total)} (organizer)</button>
+      <button class="danger" onclick="cancelSplit(${s.id})" ${st==="open"?"":"disabled"}>CancelSplit</button>
+      <button class="ghost" onclick="expire(${s.id})" ${st==="open"?"":"disabled"}>⏰ Simulate deadline</button>
+      <button class="ghost" onclick="copyLink(${s.id})">Copy split link</button>
+    </div>
+    <p class="muted">${st==="full"?"Every share is in — the organizer can withdraw the full total now."
+      :st==="paid"?"Paid out. Escrow is empty; this split is final."
+      :st==="cancelled"||st==="expired"?"Each payer reclaims their own share with Refund — nobody else can take it."
+      :"Waiting for shares. Withdraw unlocks only when all "+s.people.length+" are in; cancel/deadline opens full refunds."}</p>`}
+
+  $("history").innerHTML=DB.history.length?DB.history.map(h=>
+    `<div><time>${new Date(h.t).toLocaleString()}</time><br>${esc(h.msg)}</div>`).join("")
+    :'<p class="muted">Nothing yet.</p>';
+}
+$("q").oninput=render;$("filter").onchange=render;
+
+/* ---------- demo seed / reset ---------- */
+function seed(){DB={splits:[],history:[],nextId:1};const now=Date.now();
+  const mk=(title,org,total,names,paidIdx,status,hoursAgo,deadlineH)=>{const s={id:DB.nextId++,title,org,total,
+    share:total/names.length,hours:deadlineH,created:now-hoursAgo*36e5,deadline:now+(deadlineH-hoursAgo)*36e5,
+    status,people:names.map((n,i)=>({name:n,paid:paidIdx.includes(i),refunded:false}))};
+    DB.splits.push(s);return s};
+  mk("Dinner at the tavern","You (organizer)",3000000,["Alice","Bob","Carol"],[0,1],"open",2,24);
+  mk("Guild hall rental","Mira",12000000,["Mira","Jonas","Priya","Tomas"],[0,1,2,3],"full",5,48);
+  mk("Boat trip deposit","You (organizer)",8000000,["Alice","Dave","Erin","Frank"],[0,1,2,3],"paid",30,24);
+  const c=mk("Concert tickets","Sam",6000000,["Sam","Grace","Heidi"],[0,1],"cancelled",9,72);
+  c.people[0].refunded=true;
+  DB.splits.reverse();
+  log("Refund #4 to Sam — 2 GNOT back to payer");
+  log("CancelSplit #4 by organizer — payers may now Refund in full");
+  log("Withdraw #3 — organizer You (organizer) received 8 GNOT, escrow empty");
+  log("Split #2 is FULL — organizer may Withdraw 12 GNOT");
+  log("PayShare #1 by Bob — 1 GNOT into escrow (2/3)");
+  log("PayShare #1 by Alice — 1 GNOT into escrow (1/3)");
+  log("CreateSplit #1 “Dinner at the tavern” — 3 GNOT, 3 shares of 1 GNOT, organizer You (organizer)");
+  sel=1;save();render()}
+$("seedBtn").onclick=()=>{seed();toast("Demo data loaded")};
+$("resetBtn").onclick=()=>{DB={splits:[],history:[],nextId:1};sel=null;save();render();toast("Everything reset")};
+
+if(location.hash==="#demo"||!DB.splits.length)seed();
+const m=location.hash.match(/^#split-(\d+)$/);if(m)sel=parseInt(m[1]);
+render();
+</script></body></html>

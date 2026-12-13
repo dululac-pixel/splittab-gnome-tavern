@@ -91,14 +91,22 @@ the live CreateSplit -> PayShare x2 -> Withdraw demo. The bundled
 the flow and the real test run (13/13 at recording time; the suite is 24/24 now); a live on-chain demo
 recording replaces it after activation.
 
-## Playable frontend
+## Playable frontend (hosted demo)
 
-`frontend/index.html` is a dependency-free static page that simulates
-the exact realm rules locally (create / pay / withdraw / cancel /
-expire / refund, escrow bar, realm-call log) with the honest GPAS
-status banner and the realm link. Open it in any browser, no wallet:
-`frontend/screenshot.png` shows it mid-flow (2 of 3 shares in).
-It is a simulation, not a live client — it makes no on-chain calls.
+**Live demo: https://raw.githack.com/dululac-pixel/splittab-gnome-tavern/main/docs/index.html**
+(static hosting of `docs/index.html` from this repo; the same folder is
+GitHub-Pages-ready — Settings → Pages → deploy from `main` `/docs`.)
+
+A dependency-free static web app (`frontend/index.html`, identical copy
+in `docs/index.html`) that runs the full product flow in the
+browser: open a split with named participants (add/remove before the
+first payment), pay shares, withdraw when full, cancel/expire + refund,
+escrow dashboard (held / paid out / refunded), searchable split board,
+and a persistent activity history (localStorage). It mirrors the exact
+realm rules and labels itself honestly: **local simulation** on this
+page vs the **deployed on-chain realm** whose GPAS activation is still
+pending — it makes no on-chain calls and claims no live chain state.
+Open it in any browser, no wallet; `#demo` loads seed data.
 
 ## Security model & limitations
 
