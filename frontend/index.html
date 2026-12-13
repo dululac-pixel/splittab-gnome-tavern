@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SplitTab — split the tavern bill on-chain (Gno.land)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:#1a120b;color:#f3e5cf}
+header{padding:28px 20px 10px;text-align:center}
+h1{font-size:44px;margin:0;color:#ffcf7d}h1 span{color:#fff}
+.sub{color:#d8b98a;margin:6px 0 0}
+.banner{max-width:980px;margin:16px auto;padding:12px 16px;border:1px solid #a33;background:#3a1414;border-radius:10px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.5}
+.banner b{color:#ffb3b3}.banner a{color:#ffd27d}
+main{max-width:980px;margin:0 auto;padding:10px 20px 40px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+.card{background:#2a1c10;border:1px solid #6b4a26;border-radius:14px;padding:18px}
+.card h2{margin:0 0 12px;color:#ffcf7d;font-size:21px}
+label{display:block;font-family:system-ui,sans-serif;font-size:13px;color:#d8b98a;margin:10px 0 4px}
+input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #6b4a26;background:#17100a;color:#fff;font-size:16px}
+button{cursor:pointer;border:0;border-radius:9px;padding:11px 14px;font-weight:700;font-size:15px;background:#e8a33d;color:#241503;margin:6px 4px 0 0}
+button:hover{background:#ffc266}button.ghost{background:#4a3220;color:#f3e5cf}
+button:disabled{opacity:.35;cursor:not-allowed}
+.bar{height:22px;background:#17100a;border:1px solid #6b4a26;border-radius:99px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8a33d,#ffd27d);transition:width .5s}
+.big{font-size:26px;color:#fff}.muted{color:#c9a877;font-family:system-ui,sans-serif;font-size:13px;line-height:1.55}
+.payer{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed #6b4a26;font-family:system-ui,sans-serif}
+.paid{color:#9fe870;font-weight:700}.wait{color:#c9a877}
+#log{background:#120c07;border:1px solid #6b4a26;border-radius:10px;padding:12px;height:190px;overflow:auto;font-family:ui-monospace,monospace;font-size:12.5px;line-height:1.6;white-space:pre-wrap}
+.ok{color:#9fe870}.err{color:#ff9c9c}.tx{color:#ffd27d}
+table{width:100%;border-collapse:collapse;font-family:system-ui,sans-serif;font-size:13px}
+td{padding:6px 4px;border-bottom:1px solid #4a3220}td:first-child{color:#ffcf7d;font-weight:700;white-space:nowrap}
+footer{max-width:980px;margin:0 auto;padding:0 20px 34px;font-family:system-ui,sans-serif;font-size:13px;color:#c9a877;line-height:1.6}
+a{color:#ffd27d}code{color:#ffe9bd}
+</style></head><body>
+<header><h1>🍺 Split<span>Tab</span></h1>
+<p class="sub">Split the tavern bill on-chain — group escrow as one Gno realm. Gnome Tavern Hackathon · Onyx testnet</p></header>
+
+<div class="banner"><b>Honest status (13 Dec 2026):</b> the realm is deployed on Onyx
+(height 1816947, tx <code>C+lBjXiC5m4NVFCPr5+0f1t7Ay5Ef+TbOVp1+NAqYHE=</code>) but Gno.land's
+GPAS package-activation service is <b>degraded</b> (last pass 2026-12-12 05:11 UTC), so the realm
+cannot be rendered/called yet. This page is a <b>playable local simulation</b> of the exact realm
+rules — no wallet, no fake “live” claim. Realm:
+<a href="https://onyx.testnets.gno.land/r/g1et3v3nfhxuac9pwa4tt3zl474ax9qepp4d4vmh/splittab">onyx.testnets.gno.land/r/g1et3…4vmh/splittab</a>
+· package <code>gno.land/r/g1et3v3nfhxuac9pwa4tt3zl474ax9qepp4d4vmh/splittab</code></div>
+
+<main>
+<section class="card"><h2>1 · Open a split <span class="muted">(CreateSplit)</span></h2>
+<label>Title</label><input id="title" value="Dinner at the tavern" maxlength="80">
+<label>Total (GNOT)</label><input id="total" type="number" value="3" min="0.002" step="0.5">
+<label>Shares (2–50, equal)</label><input id="shares" type="number" value="3" min="2" max="50">
+<label>Deadline (hours, 1–720)</label><input id="hours" type="number" value="24" min="1" max="720">
+<button id="create">CreateSplit →</button>
+<button class="ghost" id="reset">Reset demo</button>
+<p class="muted">Realm rules mirrored here: total must divide evenly, min share 1,000 ugnot,
+exactly one share per address, organizer withdraws only when full, cancel/expired refunds every payer.</p>
+<h2 style="margin-top:20px">Escrow</h2>
+<div class="big" id="escrow">0 GNOT held</div>
+<div class="bar"><i id="fill"></i></div>
+<div class="muted" id="status">No split yet — open one above.</div>
+<div id="payers"></div>
+<div style="margin-top:12px">
+<button id="withdraw" disabled>Withdraw (organizer)</button>
+<button class="ghost" id="cancel" disabled>CancelSplit</button>
+<button class="ghost" id="expire" disabled>⏰ Simulate deadline passing</button>
+</div></section>
+
+<section class="card"><h2>2 · Friends pay <span class="muted">(PayShare, one per address)</span></h2>
+<div id="friends"></div>
+<p class="muted">Each button is a different address paying exactly one share into escrow —
+try paying twice with the same friend: the realm (and this sim) rejects it.</p>
+<h2 style="margin-top:18px">Realm calls</h2>
+<div id="log">SplitTab simulation ready. 24/24 Gno tests pass locally (gno test -v .).
+</div>
+<h2 style="margin-top:18px">On-chain API</h2>
+<table>
+<tr><td>CreateSplit</td><td>title, totalUgnot, shares, hours → id</td></tr>
+<tr><td>PayShare</td><td>id + exactly one share in ugnot, direct user call</td></tr>
+<tr><td>Withdraw</td><td>organizer only, only when full, exactly once</td></tr>
+<tr><td>CancelSplit</td><td>organizer only, only while incomplete</td></tr>
+<tr><td>Refund</td><td>payer only, after cancel or deadline, exactly once</td></tr>
+<tr><td>Render</td><td>public board (latest 20) + per-split page, no wallet</td></tr>
+</table></section>
+</main>
+<footer>Security: payouts only ever go to the organizer (full total, only when every share is in)
+or back to each payer; state updates before sending, so double withdraw/refund reverts;
+non-payable functions reject attached coins. Known limits: equal shares only, no allowlist
+(one share per <i>address</i> is the sybil bound), organizer can cancel an incomplete split
+(payers refund in full). Tests: full cycle, validation, pay guards, cancel+refund,
+expiry-refund, markdown escape, board cap, one-share-per-address — <b>24/24 PASS</b>.
+MIT license.</footer>
+
+<script>
+const $=id=>document.getElementById(id), NAMES=["Alice","Bob","Carol","Dave","Erin","Frank","Grace","Heidi","Ivan","Judy"];let FRIENDS=NAMES.slice(0,5);
+let S=null;
+function log(m,c){const l=$("log");l.innerHTML+=`<span class="${c||''}">${m}</span>\n`;l.scrollTop=l.scrollHeight}
+function fmt(u){if(u===0)return "0 GNOT";return (u/1e6).toFixed(6).replace(/\.?0+$/,"")+" GNOT"}
+function render(){
+  const fr=$("friends");fr.innerHTML="";
+  FRIENDS.forEach(n=>{const d=document.createElement("div");d.className="payer";
+    const paid=S&&S.payers.includes(n), refunded=S&&S.refunded.includes(n);
+    d.innerHTML=`<span>🧙 ${n}</span><span class="${paid?'paid':'wait'}">${refunded?'refunded ✓':paid?'paid ✓':'not paid'}</span>`;
+    const b=document.createElement("button");b.textContent=refunded?"Refund ✓":(S&&(S.status==="cancelled"||S.expired)&&paid?"Refund":"PayShare");
+    b.disabled=!S||refunded||S.status==="paid"||((S.status==="cancelled"||S.expired)&&!paid);
+    b.onclick=()=>act(n);d.appendChild(b);fr.appendChild(d)});
+  if(!S){$("escrow").textContent="0 GNOT held";$("fill").style.width="0";return}
+  $("escrow").textContent=fmt(S.collected)+" held · "+S.payers.length+"/"+S.shares+" shares";
+  $("fill").style.width=(100*S.payers.length/S.shares)+"%";
+  $("status").textContent=`Split #1 “${S.title}” — status ${S.expired?"expired (incomplete)":S.status}, share ${fmt(S.share)}, total ${fmt(S.total)}, deadline ${S.hours}h`;
+  $("withdraw").disabled=S.status!=="full";
+  $("cancel").disabled=S.status!=="open"||S.expired;
+  $("expire").disabled=S.status!=="open"||S.expired;
+}
+function act(n){
+  if(S.status==="cancelled"||S.expired){ // Refund
+    if(!S.payers.includes(n))return log(`Refund(${n}) ✗ caller never paid a share`,"err");
+    if(S.refunded.includes(n))return log(`Refund(${n}) ✗ share already refunded`,"err");
+    S.refunded.push(n);S.collected-=S.share;
+    log(`Refund(1) by ${n} ✓ +${fmt(S.share)} back to payer`,"ok");return render()}
+  if(S.status!=="open")return log(`PayShare(${n}) ✗ split is not open`,"err");
+  if(S.payers.includes(n))return log(`PayShare(${n}) ✗ address already paid a share`,"err");
+  S.payers.push(n);S.collected+=S.share;
+  log(`PayShare(1) by ${n} -send ${S.share}ugnot ✓ escrow ${fmt(S.collected)}`,"tx");
+  if(S.payers.length===S.shares){S.status="full";log("status → full: organizer may Withdraw","ok")}
+  render()}
+$("create").onclick=()=>{
+  const title=$("title").value.trim(),total=Math.round(parseFloat($("total").value)*1e6),
+        shares=parseInt($("shares").value),hours=parseInt($("hours").value);
+  if(!title||title.length>80)return log("CreateSplit ✗ title must be 1-80 chars","err");
+  if(!(shares>=2&&shares<=50))return log("CreateSplit ✗ shares must be 2-50","err");
+  if(!(hours>=1&&hours<=720))return log("CreateSplit ✗ hours must be 1-720","err");
+  if(!(total>0)||total%shares)return log("CreateSplit ✗ total must divide evenly into shares","err");
+  if(total/shares<1000)return log("CreateSplit ✗ share below minimum 1000 ugnot","err");
+  FRIENDS=Array.from({length:Math.max(5,shares)},(_,i)=>NAMES[i]||("Friend "+(i+1)));
+  S={title,total,shares,hours,share:total/shares,payers:[],refunded:[],collected:0,status:"open",expired:false};
+  log(`CreateSplit("${title}", ${total}, ${shares}, ${hours}) ✓ id=1, share=${fmt(S.share)}`,"tx");render()};
+$("withdraw").onclick=()=>{if(S.status!=="full")return;
+  log(`Withdraw(1) ✓ organizer receives ${fmt(S.total)} — escrow empty`,"ok");
+  S.status="paid";S.collected=0;render()};
+$("cancel").onclick=()=>{if(S.status!=="open")return;S.status="cancelled";
+  log("CancelSplit(1) ✓ payers may now Refund in full","ok");render()};
+$("expire").onclick=()=>{if(S.status!=="open")return;S.expired=true;
+  log("⏰ deadline passed incomplete — PayShare blocked, Refund open","err");render()};
+$("reset").onclick=()=>{S=null;$("log").textContent="SplitTab simulation ready. 24/24 Gno tests pass locally.\n";render()};
+render();
+// Demo state for screenshot/video: split open, 2 of 3 shares in.
+if(location.hash==="#demo"){$("create").click();act("Alice");act("Bob")}
+</script></body></html>
