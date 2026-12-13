@@ -4,84 +4,95 @@
 <title>SplitTab — split the tavern bill, escrow on Gno.land</title>
 <meta name="description" content="SplitTab: group bill-splitting escrow. Open a split, friends pay one share each, organizer withdraws when full — or everyone refunds. Gno realm on Onyx testnet.">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:#17100a;color:#f3e5cf}
-a{color:#ffd27d}code{color:#ffe9bd;font-size:.92em}
-header{border-bottom:1px solid #6b4a26;background:#1f150d}
-.nav{max-width:1180px;margin:auto;padding:16px 20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-.logo{font-size:32px;color:#ffcf7d;font-weight:700}.logo span{color:#fff}
-.nav nav{margin-left:auto;font-family:system-ui,sans-serif;font-size:14px;display:flex;gap:16px;flex-wrap:wrap}
-.hero{max-width:1180px;margin:auto;padding:26px 20px 6px}
-.hero h1{font-size:38px;margin:0 0 8px;color:#fff;line-height:1.15}
-.hero p{color:#d8b98a;font-family:system-ui,sans-serif;line-height:1.6;max-width:820px;margin:0}
-.mode{max-width:1180px;margin:16px auto 0;padding:0 20px}
-.modebox{border:1px solid #a33;background:#331313;border-radius:12px;padding:14px 16px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.6}
-.modebox b{color:#ffb3b3}.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;vertical-align:middle}
-.pill.sim{background:#e8a33d;color:#241503}.pill.chain{background:#4a3220;color:#c9a877;border:1px solid #6b4a26}
-.stats{max-width:1180px;margin:16px auto 0;padding:0 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+:root{--bg:#14161b;--panel:#1e2129;--panel2:#191c23;--line:#2d313b;--muted:#8d95a3;--text:#f3f4f6;--amber:#f2b33d;--up:#35c47f;--down:#ef5b4f;--blue:#5ea4f2}
+*{box-sizing:border-box}body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--amber);text-decoration:none}a:hover{text-decoration:underline}code{color:#ffd27d;font-size:.92em}
+header{border-bottom:1px solid var(--line);background:rgba(20,22,27,.92);position:sticky;top:0;z-index:5;backdrop-filter:blur(8px)}
+.nav{max-width:1180px;margin:auto;padding:14px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.logo{font-size:24px;font-weight:800;letter-spacing:-.02em}.logo span{color:var(--amber)}
+.nav nav{margin-left:auto;font-size:14px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.nav nav a{color:var(--muted)}.nav nav a:hover{color:var(--text);text-decoration:none}
+.pill{display:inline-block;padding:3px 11px;border-radius:99px;font-size:12px;font-weight:700;vertical-align:middle}
+.pill.live{background:rgba(53,196,127,.15);color:var(--up);border:1px solid rgba(53,196,127,.45)}
+.pill.sim{background:rgba(242,179,61,.14);color:var(--amber);border:1px solid rgba(242,179,61,.45)}
+.hero{max-width:1180px;margin:auto;padding:44px 20px 8px}
+.hero h1{font-size:clamp(34px,5.4vw,54px);margin:0 0 12px;line-height:1.05;letter-spacing:-.03em;max-width:820px}
+.hero h1 em{color:var(--amber);font-style:normal}
+.hero p{color:var(--muted);font-size:17px;line-height:1.55;max-width:760px;margin:0 0 18px}
+.steps{max-width:1180px;margin:14px auto 0;padding:0 20px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:820px){.steps{grid-template-columns:1fr}}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.step b{display:block;font-size:16px;margin-bottom:5px}.step b i{color:var(--amber);font-style:normal}
+.step span{color:var(--muted);font-size:14px;line-height:1.55}
+.stats{max-width:1180px;margin:14px auto 0;padding:0 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 @media(max-width:820px){.stats{grid-template-columns:1fr 1fr}}
-.stat{background:#241810;border:1px solid #6b4a26;border-radius:12px;padding:14px}
-.stat .n{font-size:26px;color:#fff}.stat .l{font-family:system-ui,sans-serif;font-size:12.5px;color:#c9a877;margin-top:2px}
-main{max-width:1180px;margin:auto;padding:18px 20px 44px;display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.stat .n{font-size:27px;font-weight:800;margin-top:3px;letter-spacing:-.02em}
+main{max-width:1180px;margin:auto;padding:18px 20px 10px;display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start}
 @media(max-width:920px){main{grid-template-columns:1fr}}
-.card{background:#241810;border:1px solid #6b4a26;border-radius:14px;padding:18px;margin-bottom:18px}
-.card h2{margin:0 0 6px;color:#ffcf7d;font-size:21px}.card h3{color:#ffcf7d;margin:16px 0 8px}
-.muted{color:#c9a877;font-family:system-ui,sans-serif;font-size:13px;line-height:1.55}
-label{display:block;font-family:system-ui,sans-serif;font-size:13px;color:#d8b98a;margin:10px 0 4px}
-input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #6b4a26;background:#17100a;color:#fff;font-size:15px;font-family:system-ui,sans-serif}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
+.card h2{margin:0 0 6px;font-size:20px;letter-spacing:-.01em}.card h3{margin:16px 0 8px;font-size:16px}
+.muted{color:var(--muted);font-size:13.5px;line-height:1.6}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:15px;font-family:inherit}
+input:focus,select:focus{outline:2px solid rgba(242,179,61,.55);border-color:var(--amber)}
 .row{display:flex;gap:10px}.row>*{flex:1}
-button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;font-weight:700;font-size:14px;background:#e8a33d;color:#241503;margin:8px 6px 0 0;font-family:system-ui,sans-serif}
-button:hover{background:#ffc266}button.ghost{background:#4a3220;color:#f3e5cf}button.danger{background:#7a2b2b;color:#ffd9d9}
-button.small{padding:6px 10px;font-size:13px;margin:0}button:disabled{opacity:.35;cursor:not-allowed}
+button{cursor:pointer;border:0;border-radius:10px;padding:11px 16px;font-weight:700;font-size:14px;background:var(--amber);color:#241503;margin:10px 6px 0 0;font-family:inherit}
+button:hover{filter:brightness(1.08)}button.ghost{background:#262b35;color:var(--text);border:1px solid var(--line)}
+button.danger{background:rgba(239,91,79,.16);color:#ffb3ab;border:1px solid rgba(239,91,79,.5)}
+button.small{padding:7px 11px;font-size:13px;margin:0}button:disabled{opacity:.35;cursor:not-allowed}
 .prow{display:flex;gap:8px;margin-top:6px}.prow input{flex:1}
-.splititem{border:1px solid #6b4a26;border-radius:11px;padding:12px 14px;margin-top:10px;cursor:pointer;background:#1d130b}
-.splititem:hover{border-color:#e8a33d}.splititem.sel{border-color:#ffcf7d;background:#2a1c10}
-.splititem .t{font-size:17px;color:#fff}.badge{float:right;font-family:system-ui,sans-serif;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px}
-.b-open{background:#2e4a1e;color:#b7f28a}.b-full{background:#e8a33d;color:#241503}.b-paid{background:#1e3a4a;color:#9fd8f2}
-.b-cancelled,.b-expired{background:#4a1e1e;color:#ffb3b3}
-.bar{height:18px;background:#17100a;border:1px solid #6b4a26;border-radius:99px;overflow:hidden;margin:10px 0}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8a33d,#ffd27d);transition:width .4s}
-.big{font-size:28px;color:#fff}
-.person{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed #6b4a26;font-family:system-ui,sans-serif;font-size:14.5px}
-.paid{color:#9fe870;font-weight:700}.wait{color:#c9a877}.ref{color:#9fd8f2;font-weight:700}
-#history{max-height:300px;overflow:auto;font-family:system-ui,sans-serif;font-size:13px;line-height:1.5}
-#history div{padding:7px 0;border-bottom:1px solid #3a2817}
-#history time{color:#a8835c;font-size:12px}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2e4a1e;color:#eaffdd;border:1px solid #9fe870;
- padding:12px 18px;border-radius:11px;font-family:system-ui,sans-serif;font-size:14px;display:none;max-width:92vw;z-index:9}
-.toast.err{background:#4a1e1e;border-color:#ff9c9c;color:#ffe1e1}
-table{width:100%;border-collapse:collapse;font-family:system-ui,sans-serif;font-size:13.5px}
-td{padding:7px 4px;border-bottom:1px solid #4a3220}td:first-child{color:#ffcf7d;font-weight:700;white-space:nowrap}
-footer{border-top:1px solid #6b4a26}.foot{max-width:1180px;margin:auto;padding:22px 20px 36px;font-family:system-ui,sans-serif;font-size:13px;color:#c9a877;line-height:1.65}
-.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-family:system-ui,sans-serif;font-size:13px;margin:10px 0}
-.kv div{background:#1d130b;border:1px solid #4a3220;border-radius:9px;padding:9px}.kv b{display:block;color:#fff;font-size:16px;margin-top:2px}
+.splititem{border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:12px;padding:13px 15px;margin-top:10px;cursor:pointer;background:var(--panel2)}
+.splititem:hover{border-color:#454c5c}.splititem.sel{border-color:var(--amber);background:#22252e}
+.splititem .t{font-size:16.5px;font-weight:700}.badge{float:right;font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:99px;letter-spacing:.04em}
+.b-open{background:rgba(53,196,127,.16);color:var(--up)}.b-full{background:rgba(242,179,61,.18);color:var(--amber)}
+.b-paid{background:rgba(94,164,242,.16);color:var(--blue)}
+.b-cancelled,.b-expired{background:rgba(239,91,79,.15);color:#ffb3ab}
+.bar{height:14px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber),#ffd27d);transition:width .4s}
+.big{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.person{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
+.paid{color:var(--up);font-weight:700}.wait{color:var(--muted)}.ref{color:var(--blue);font-weight:700}
+#history{max-height:300px;overflow:auto;font-size:13.5px;line-height:1.55}
+#history div{padding:8px 0;border-bottom:1px solid var(--line)}
+#history time{color:var(--muted);font-size:12px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#173325;color:#eaffdd;border:1px solid var(--up);padding:12px 18px;border-radius:12px;font-size:14px;display:none;max-width:92vw;z-index:9}
+.toast.err{background:#3a1a17;border-color:var(--down);color:#ffe1e1}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{color:var(--amber);font-weight:700;white-space:nowrap}
+.evidence{max-width:1180px;margin:0 auto;padding:0 20px}
+.evgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:820px){.evgrid{grid-template-columns:1fr}}
+.evsteps{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:14px;line-height:1.9}
+.evsteps b{color:var(--text)}
+.match{color:var(--up);font-weight:800}
+footer{border-top:1px solid var(--line);margin-top:26px}.foot{max-width:1180px;margin:auto;padding:22px 20px 36px;font-size:13px;color:var(--muted);line-height:1.65}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:12.5px;margin:12px 0;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.kv div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kv b{display:block;color:var(--text);font-size:16px;margin-top:3px;text-transform:none;letter-spacing:0}
 </style></head><body>
 <header><div class="nav"><div class="logo">🍺 Split<span>Tab</span></div>
-<nav><a href="#create">Open a split</a><a href="#board">Split board</a><a href="#how">How it works</a>
-<a href="https://onyx.testnets.gno.land/r/g1et3v3nfhxuac9pwa4tt3zl474ax9qepp4d4vmh/splittab">Realm on Onyx ↗</a>
+<span class="pill live">● LIVE ON ONYX</span>
+<nav><a href="#board">Split board</a><a href="#create">Open a split</a><a href="#evidence">Evidence</a><a href="#how">How it works</a>
+<a href="https://onyx.testnets.gno.land/r/g1et3v3nfhxuac9pwa4tt3zl474ax9qepp4d4vmh/splittab">Realm ↗</a>
 <a href="https://github.com/dululac-pixel/splittab-gnome-tavern">GitHub ↗</a></nav></div></header>
 
-<section class="hero"><h1>Split the tavern bill. Escrow holds the coins until everyone has paid.</h1>
-<p>An organizer opens a split for a fixed total. Each participant pays exactly one equal share into escrow.
-When every share is in, the organizer withdraws the full total in one transaction. If the deadline passes
-incomplete — or the organizer cancels — every payer refunds their own share in full. No trust in the organizer's pocket.</p></section>
+<section class="hero"><h1>Split the bill. <em>Escrow holds the coins</em> until everyone has paid.</h1>
+<p>One Gno realm for group bills: equal shares in, full total out — or every payer refunds in full. No trust in the organizer's pocket.</p>
+<span class="pill sim">Playable simulation · mirrors the realm rules</span>
+<span class="pill live">No wallet required to look</span></section>
 
-<div class="mode"><div class="modebox">
-<span class="pill sim">THIS PAGE · LOCAL SIMULATION</span>
-<span class="pill chain">ON-CHAIN REALM · LIVE ON ONYX</span><br>
-Live status, checked 14 Dec 2026: the SplitTab realm is live on the Onyx testnet
-(addpkg height 1816947, tx <code>C+lBjXiC5m4NVFCPr5+0f1t7Ay5Ef+TbOVp1+NAqYHE=</code>).
-The on-chain demo completed 13 Dec 2026: Split #1 “Dinner” paid 2/2 (CreateSplit → PayShare ×2 → Withdraw). <b>This page is a local simulation</b>; the realm link is the live chain state.
-Everything below runs in your browser (saved on this device) and mirrors the exact realm rules,
-so you can use the full product flow now. Realm:
-<a href="https://onyx.testnets.gno.land/r/g1et3v3nfhxuac9pwa4tt3zl474ax9qepp4d4vmh/splittab">onyx.testnets.gno.land/r/g1et3…4vmh/splittab</a>
-· GPAS: <a href="https://gpas.onyx.testnets.gno.land/">gpas.onyx.testnets.gno.land</a>
-· package <code>gno.land/r/g1et3v3nfhxuac9pwa4tt3zl474ax9qepp4d4vmh/splittab</code></div></div>
+<section class="steps">
+<div class="step"><b><i>1 ·</i> Open a split</b><span>Fixed total, equal shares, a deadline. You see the share price before anyone pays.</span></div>
+<div class="step"><b><i>2 ·</i> Everyone pays once</b><span>Each participant pays exactly one share into escrow. One share per address.</span></div>
+<div class="step"><b><i>3 ·</i> Withdraw or refund</b><span>Full house: the organizer withdraws it all. Cancel or deadline: payers refund in full.</span></div>
+</section>
 
 <section class="stats">
-<div class="stat"><div class="n" id="stHeld">0 GNOT</div><div class="l">Held in escrow now</div></div>
-<div class="stat"><div class="n" id="stOpen">0</div><div class="l">Open splits</div></div>
-<div class="stat"><div class="n" id="stOut">0 GNOT</div><div class="l">Paid out to organizers</div></div>
-<div class="stat"><div class="n" id="stRef">0 GNOT</div><div class="l">Refunded to payers</div></div>
+<div class="stat"><div class="l">Held in escrow now</div><div class="n" id="stHeld">0 GNOT</div></div>
+<div class="stat"><div class="l">Open splits</div><div class="n" id="stOpen">0</div></div>
+<div class="stat"><div class="l">Paid out to organizers</div><div class="n" id="stOut">0 GNOT</div></div>
+<div class="stat"><div class="l">Refunded to payers</div><div class="n" id="stRef">0 GNOT</div></div>
 </section>
 
 <main>
@@ -137,10 +148,30 @@ board cap, one-share-per-address, escrow invariant across concurrent splits. MIT
 </div>
 </main>
 
+<section class="evidence" id="evidence"><div class="evgrid">
+<section class="card"><h2>On-chain evidence</h2>
+<p class="muted">Split #1 “Dinner” ran live on Onyx — read the evidence, not the pitch.</p>
+<ol class="evsteps">
+<li><b>CreateSplit</b> · <code>wUExJCzC…SAoIZ0=</code></li>
+<li><b>PayShare ×2</b> · <code>Rx+ex4nw…SY70=</code> · <code>HdlQeMGv…NQ=</code></li>
+<li><b>Withdraw</b> · <code>zgSL2R+i…0=</code> — paid 2/2</li>
+</ol>
+<p class="muted">Realm: <a href="https://onyx.testnets.gno.land/r/g1et3v3nfhxuac9pwa4tt3zl474ax9qepp4d4vmh/splittab">onyx.testnets.gno.land/…/splittab</a><br>
+Package <code>gno.land/r/g1et3v3nfhxuac9pwa4tt3zl474ax9qepp4d4vmh/splittab</code></p></section>
+<section class="card"><h2>Expected vs observed</h2>
+<table>
+<tr><td>Outcome</td><td>Paid 2/2</td><td>Paid 2/2</td><td class="match">Match</td></tr>
+<tr><td>Escrow after</td><td>0 GNOT</td><td>0 GNOT</td><td class="match">Match</td></tr>
+<tr><td>Tests</td><td>24/24 pass</td><td>24/24 pass</td><td class="match">Match</td></tr>
+</table>
+<p class="muted">This page is a local simulation enforcing the exact realm rules, saved on this device.
+The realm link above is the live chain state — readable with no wallet.</p></section>
+</div></section>
+
 <footer><div class="foot">SplitTab — Gnome Tavern Hackathon (DoraHacks / Gno.land), Onyx testnet.
 This hosted page is the playable product simulation; the escrow rules it enforces are the realm's rules, verified by the test suite in the
 <a href="https://github.com/dululac-pixel/splittab-gnome-tavern">public repo</a>.
-On-chain demo completed 13 Dec 2026: Split #1 “Dinner” paid 2/2 — CreateSplit → PayShare ×2 → Withdraw on Onyx.</div></footer>
+On-chain demo: Split #1 “Dinner” paid 2/2 — CreateSplit → PayShare ×2 → Withdraw on Onyx.</div></footer>
 <div class="toast" id="toast"></div>
 
 <script>
