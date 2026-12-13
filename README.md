@@ -82,14 +82,13 @@ Deployed to Onyx testnet (`onyx-1`):
 Live page:
 https://onyx.testnets.gno.land/r/g1et3v3nfhxuac9pwa4tt3zl474ax9qepp4d4vmh/splittab
 
-Activation note (2026-12-13): the package is on-chain but Gno.land's
-GPAS package-activation service for Onyx was degraded, so the realm
-could not be rendered/called yet at last check. No redeploy is needed;
-it activates once GPAS recovers, and an automated watcher then runs
-the live CreateSplit -> PayShare x2 -> Withdraw demo. The bundled
-`demo-video-v2.mp4` (61s, narrated) shows the playable frontend,
-the flow and the real test run (13/13 at recording time; the suite is 24/24 now); a live on-chain demo
-recording replaces it after activation.
+Live on-chain demo completed 2026-12-13 21:06 UTC: CreateSplit
+"Dinner" (2 GNOT, 2 shares) -> PayShare x2 -> Withdraw, Split #1
+status paid 2/2. Tx: CreateSplit
+`wUExJCzCkMAXDimwc9RWVpiDBJJvKtdnQ8yn0SAoIZ0=`, PayShare
+`Rx+ex4nwKalC4TlY4aUchLv5yNKY09U0I4xutE4SY70=` and
+`HdlQeMGvhK5mjcS3J/1orBZFqbK43WXnGBR732IqwNQ=`, Withdraw
+`zgSL2R+i9vTCAgM9zvvFMOUM2FbCezhNsXZXk43CtQ0=`.
 
 ## Playable frontend (hosted demo)
 
@@ -104,8 +103,8 @@ first payment), pay shares, withdraw when full, cancel/expire + refund,
 escrow dashboard (held / paid out / refunded), searchable split board,
 and a persistent activity history (localStorage). It mirrors the exact
 realm rules and labels itself honestly: **local simulation** on this
-page vs the **deployed on-chain realm** whose GPAS activation is still
-pending — it makes no on-chain calls and claims no live chain state.
+page vs the **deployed on-chain realm** which is live on Onyx (Split #1 paid 2/2) — this page itself
+makes no on-chain calls.
 Open it in any browser, no wallet; `#demo` loads seed data.
 
 ## Security model & limitations
@@ -135,7 +134,6 @@ MIT license.
 
 The board cap (latest 20) and the wider markdown stripping landed in
 this repo after the Onyx addpkg, so the repo is one hardening step
-ahead of the deployed package. The escrow logic is unchanged. After
-GPAS recovers and with organizer approval, the hardened source can be
-deployed as a new package version; until then the deployed package
-remains the height-1816947 source.
+ahead of the deployed package. The escrow logic is unchanged. The hardened source can be
+deployed as a new package version in the retention phase; the live
+demo above ran on the height-1816947 deployed package.
